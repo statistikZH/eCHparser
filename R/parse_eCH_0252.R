@@ -444,7 +444,7 @@ read_electionGroupInfo <- function(xml_node, index){
   # This is necessary to complete potentially missing data on the candidate level
   # so that to_wide() works.
   election_info_info <- election_info |>
-    dplyr::filter(grepl("^election", var_short))
+    dplyr::filter(grepl("^election", var_short) | grepl("decisiveMajority", var_short))
 
   election_cand_info <- election_info |>
     dplyr::filter(!grepl("^election", var_short) & !grepl("list", var) & grepl("candidate", var))
