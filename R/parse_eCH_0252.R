@@ -458,7 +458,11 @@ read_electionGroupInfo <- function(xml_node, index){
 
   # Complete the cand vars for every cand
   election_cand_info <- election_cand_info |>
-    tidyr::complete(tidyr::nesting(cand_list_id, electionGroup_element_id), var_short = election_cand_list_vars)
+    tidyr::complete(
+      tidyr::nesting(cand_list_id, electionGroup_element_id),
+      var_short = factor(election_cand_list_vars, levels = election_cand_list_vars)
+    ) |>
+    dplyr::mutate(var_short = as.character(var_short))
 
 
   ### Widen Data ---------------------------------------------------------------
