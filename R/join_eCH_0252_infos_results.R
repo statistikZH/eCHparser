@@ -71,12 +71,21 @@ join_eCH_0252_infos_results <- function(info_tbl, result_tbl){
       drop_vars <- intersect(names(result_writein), names(info_tbl)) |>
         setdiff(join_vars)
 
-      # Prepare join file
-      join_data <- info_tbl |>
-        dplyr::select(
-          -all_of(drop_vars),
-          -cand_list_id
+      # Keep only election-level variables, candidate-level variables are added from result file
+      election_vars <- info_tbl |>
+        dplyr::select(-dplyr::any_of(c(drop_vars, "cand_list_id"))) |>
+        dplyr::group_by(dplyr::across(dplyr::all_of(join_vars))) |>
+        dplyr::summarise(
+          dplyr::across(dplyr::everything(), ~ dplyr::n_distinct(.x) <= 1),
+          .groups = "drop"
         ) |>
+        dplyr::select(-dplyr::all_of(join_vars)) |>
+        dplyr::select(dplyr::where(all)) |>
+        names()
+
+      # Prepare join file (one row per election)
+      join_data <- info_tbl |>
+        dplyr::select(dplyr::all_of(c(join_vars, election_vars))) |>
         dplyr::distinct()
 
       # Add info columns to writein object by joining the two tables (except the common vars to drop)
