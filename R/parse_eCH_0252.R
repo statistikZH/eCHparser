@@ -69,7 +69,7 @@ parse_eCH_0252 <- function(input_path, doi = "all"){
   if ("all" %in% doi) {
     relevant <- seq_along(domainofOnfluenceType) + 2
   } else {
-  relevant <- which(grepl(paste0(doi, collapse = "|"), domainofOnfluenceType)) + 2
+    relevant <- which(grepl(paste0(doi, collapse = "|"), domainofOnfluenceType)) + 2
   }
 
   # Stop if there are no relevant votes
@@ -862,9 +862,12 @@ read_electionGroupResult <- function(xml_node, index){
           isElectionResultComplete = isElectionResultComplete
         )
 
-      if (!is.null(electedCandidate_info)) {
+      # Add elected candidates if present
+      if (!is.null(electedCandidate_info) &&
+          "candidateIdentification" %in% names(out_df) &&
+          "candidateIdentification" %in% names(electedCandidate_info)) {
         out_df <- out_df |>
-          suppressMessages(dplyr::left_join(electedCandidate_info))
+          dplyr::left_join(electedCandidate_info, by = "candidateIdentification")
       }
 
       out_df <- out_df |>
