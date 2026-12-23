@@ -693,114 +693,128 @@ read_electionGroupResult <- function(xml_node, index){
     ### Counting Circle Results ------------------------------------------------
 
 
-    # Parse through counting circle election results
-    out_list <- lapply(countingCircleResult_indices, function(countingCircleResult_index) {
+    # Parse all counting circles of this election at once: one pivot for the
+    # counting circle infos, one for the candidate/list results and one for the
+    # vote counts, instead of one pivot per counting circle and per result.
 
-      # Define countingCircleResult element
-      countingCircleResult <- electionResult[[countingCircleResult_index]]
+    countingCircleResults <- electionResult[countingCircleResult_indices]
+    n_cc <- length(countingCircleResults)
 
-      # Split into counting circle information and result data
+    # Split every counting circle into its info part and its election result part
+    cc_info <- vector("list", n_cc)
+    cc_result <- vector("list", n_cc)
+
+    for (i in seq_len(n_cc)) {
+      countingCircleResult <- countingCircleResults[[i]]
       if ("resultData" %in% names(countingCircleResult)) {
-        electionResult <- countingCircleResult[["resultData"]][["electionResult"]]
+        cc_result[i] <- list(countingCircleResult[["resultData"]][["electionResult"]])
         countingCircleResult[["resultData"]][["electionResult"]] <- NULL
       }
+      cc_info[[i]] <- countingCircleResult
+    }
 
-      # Unlist the list
-      countingCircleResult_unlist <- unlist(countingCircleResult)
-
-      # List to df and add unique id
-      countingCircleResult_df_long <- to_df(countingCircleResult_unlist, names(countingCircleResult_unlist))
-
-      # Transform to table
-      countingCircle_result <- countingCircleResult_df_long |>
-        to_wide() |>
-        tidyr::unnest_longer(
-          tidyselect::everything(),
-          keep_empty = TRUE
-        )
+    has_result <- !vapply(cc_result, is.null, logical(1))
 
 
-      ## Election Results ------------------------------------------------------
+    #### Counting Circle Information -------------------------------------------
 
 
-      if ("resultData" %in% names(countingCircleResult)) {
+    cc_long <- to_df_grouped(cc_info, seq_len(n_cc))
+
+    countingCircle_result <- to_wide_grouped(cc_long) |>
+      dplyr::rename(cc_id = row_id)
+
+
+    #### Election Results ------------------------------------------------------
+
+
+    res_long <- NULL
+    votes_long <- NULL
+    result_cc <- integer()
+
+    if (any(has_result)) {
+
+      electionIdentifications <- rep(NA_character_, n_cc)
+      result_items <- list()
+      vote_items <- list()
+      vote_cc <- integer()
+
+      for (i in which(has_result)) {
+
+        ccElectionResult <- cc_result[[i]]
 
         # Define election ID, then drop it
-        electionIdentification <- electionResult[["electionIdentification"]][[1]]
-        electionResult[["electionIdentification"]] <- NULL
+        electionIdentifications[i] <- ccElectionResult[["electionIdentification"]][[1]]
+        ccElectionResult[["electionIdentification"]] <- NULL
 
-        # Divide into candidate/list result bit and rest
-        result_indices <- grep("Result", names(electionResult[[1]]))
-        votes_indices <- which(!grepl("Result", names(electionResult[[1]])))
+        # Divide into candidate/list results and the rest (invalid/blank votes etc.)
+        node <- ccElectionResult[[1]]
+        is_result <- grepl("Result", names(node))
 
-        # Apply through result list
-        out_list <- lapply(result_indices, function(result_index) {
+        result_items <- c(result_items, node[is_result])
+        result_cc <- c(result_cc, rep(i, sum(is_result)))
 
-          # Define candidate or list result element
-          result <- electionResult[[1]][[result_index]]
-
-          # Unlist the list
-          result_unlist <- unlist(result)
-
-          # List to df and add unique id
-          result_df_long <- to_df(result_unlist, names(result_unlist))
-
-          # Transform to table
-          result <- result_df_long |>
-            to_wide() |>
-            tidyr::unnest_longer(
-              tidyselect::everything(),
-              keep_empty = TRUE
-            )
-
-          # return(candidate_result)
-
-        })
-
-        # Transform relevant data to df
-        out_df <- dplyr::bind_rows(out_list)
-
-        # Add invalid/empty votes
-        if (length(votes_indices) > 0) {
-          votes <- electionResult[[1]][votes_indices]
-
-          # Unlist
-          votes_unlist <- unlist(votes)
-
-          # List to df and add unique id
-          votes_df_long <- to_df(votes_unlist, names(votes_unlist))
-
-          # Transform to table
-          votes <- votes_df_long |>
-            to_wide() |>
-            tidyr::unnest_longer(
-              tidyselect::everything(),
-              keep_empty = TRUE
-            )
-
-          # Add votes to results
-          out_df <- out_df |>
-            dplyr::bind_cols(votes)
-
+        if (any(!is_result)) {
+          vote_items <- c(vote_items, list(node[!is_result]))
+          vote_cc <- c(vote_cc, i)
         }
-
-        # Add contest information
-        out_df <- out_df |>
-          dplyr::mutate(
-            electionIdentification = electionIdentification
-          )
-
-        countingCircle_result <- countingCircle_result |>
-          dplyr::bind_cols(out_df)
 
       }
 
-      return(countingCircle_result)
+      # Candidate/list results (one group per result element)
+      res_long <- to_df_grouped(result_items, seq_along(result_items))
 
-    })
+      if (!is.null(res_long)) {
 
-    # Transform relevant data to df
-    out_df <- dplyr::bind_rows(out_list)
+        results <- to_wide_grouped(res_long)
+        results$cc_id <- result_cc[results$row_id]
+        results$row_id <- NULL
+
+        # Invalid/blank votes (one group per counting circle)
+        votes_long <- to_df_grouped(vote_items, vote_cc)
+
+        if (!is.null(votes_long)) {
+          votes <- to_wide_grouped(votes_long) |>
+            dplyr::rename(cc_id = row_id)
+          results <- results |>
+            dplyr::left_join(votes, by = "cc_id")
+        }
+
+        results$electionIdentification <- electionIdentifications[results$cc_id]
+
+        countingCircle_result <- countingCircle_result |>
+          dplyr::left_join(results, by = "cc_id", relationship = "one-to-many")
+
+      }
+
+    }
+
+
+    #### Restore Column Order --------------------------------------------------
+
+
+    # Same column order as binding the counting circles one by one:
+    # per counting circle info, results, votes, electionIdentification
+    names_by_cc <- function(long, cc_ids) {
+      if (is.null(long)) return(vector("list", n_cc))
+      split(long$var_short, factor(cc_ids, levels = seq_len(n_cc)))
+    }
+
+    cc_names <- names_by_cc(cc_long, cc_long$row_id)
+    res_names <- names_by_cc(res_long, result_cc[res_long$row_id])
+    vote_names <- names_by_cc(votes_long, votes_long$row_id)
+
+    col_order <- unique(unlist(lapply(seq_len(n_cc), function(i) {
+      c(
+        cc_names[[i]],
+        if (has_result[i] && !is.null(res_long)) {
+          c(res_names[[i]], vote_names[[i]], "electionIdentification")
+        }
+      )
+    })))
+
+    out_df <- countingCircle_result |>
+      dplyr::select(dplyr::all_of(col_order))
     names(out_df)[grepl("candidateIdentification", names(out_df))] <- "candidateIdentification" # necessary for the join with maj/prop bellow
 
 

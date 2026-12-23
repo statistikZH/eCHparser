@@ -372,3 +372,62 @@ get_election_template <- function(election_type) {
   return(template)
 
 }
+
+
+
+
+
+#' Unlist several list elements into one long dataframe
+#'
+#' @description
+#' Like `to_df(unlist(x), names(unlist(x)))`, but for several elements at once:
+#' every element is unlisted separately (so the variable names are the same as
+#' if it was parsed on its own) and gets the group id from `ids` in the column
+#' `row_id`.
+#'
+#' @param x A list of lists.
+#' @param ids A vector of group ids, one per element of `x`.
+#'
+#' @return A dataframe or NULL if `x` contains no data.
+#'
+to_df_grouped <- function(x, ids) {
+
+  unlisted <- lapply(x, unlist)
+  sizes <- lengths(unlisted)
+
+  if (sum(sizes) == 0) {
+    return(NULL)
+  }
+
+  out <- to_df(
+    unlist(unlisted, use.names = FALSE),
+    unlist(lapply(unlisted, names), use.names = FALSE)
+  )
+  out$row_id <- rep(ids, sizes)
+
+  return(out)
+
+}
+
+
+
+
+
+#' Convert a grouped long dataframe to wide
+#'
+#' @description
+#' One pivot for all groups (`row_id`), then unnest. Repeated elements within a
+#' group become several rows, single values are recycled within the group,
+#' missing variables become NA.
+#'
+#' @param data A long dataframe created by `to_df_grouped()`.
+#'
+#' @return A dataframe.
+#'
+to_wide_grouped <- function(data) {
+
+  data |>
+    to_wide() |>
+    tidyr::unnest_longer(-row_id, keep_empty = TRUE)
+
+}
