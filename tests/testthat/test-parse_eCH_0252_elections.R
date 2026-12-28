@@ -154,6 +154,25 @@ test_that("result parser fails if there are no electionGroupResult nodes", {
 
 })
 
+test_that("result parser filters by election group ID", {
+
+  path <- path_0252_input("eCH-0252_abraxas_majority-result_ZH_full_2070-01-01.xml")
+  id <- "66cd4641-030d-48c5-9e15-51d60cf74249"
+
+  out <- parse_eCH_0252_elections_result(path, electionGroup_ids = id)
+  expect_true(all(out$electionGroupIdentification == id))
+  expect_equal(nrow(out), 3)
+
+  expect_warning(
+    parse_eCH_0252_elections_result(path, electionGroup_ids = c(id, "does-not-exist")),
+    "not found"
+  )
+  expect_error(suppressWarnings(
+    parse_eCH_0252_elections_result(path, electionGroup_ids = "does-not-exist")
+  ))
+
+})
+
 
 # INFOS ========================================================================
 

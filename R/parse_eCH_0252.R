@@ -225,6 +225,13 @@ read_voteInfo <- function(xml_node, index){
 #' @export
 #'
 #' @examples
+#' electioninfo <- parse_eCH_0252_elections_info(
+#'   system.file(
+#'     "extdata/eCH-0252_abraxas_majority-info_ZH_2070-01-01.xml",
+#'     package = "eCHparser"
+#'   ),
+#'   doi = c("CT", "MU")
+#' )
 #'
 parse_eCH_0252_elections_info <- function(input_path, doi = "all"){
 
@@ -545,13 +552,24 @@ read_electionGroupInfo <- function(xml_node, index){
 #'
 #' @inheritParams parse_eCH_0252
 #'
+#' @param electionGroup_ids Optional character vector of election group IDs
+#'   (`electionGroupIdentification`) to parse. `NULL` (default) parses all
+#'   election groups. To filter by domain of influence, take the IDs from
+#'   `parse_eCH_0252_elections_info(doi = ...)`.
+#'
 #' @return A dataframe.
 #'
 #' @export
 #'
 #' @examples
+#' electionresult <- parse_eCH_0252_elections_result(
+#'   system.file(
+#'     "extdata/eCH-0252_abraxas_majority-result_ZH_full_2070-01-01.xml",
+#'     package = "eCHparser"
+#'   )
+#' )
 #'
-parse_eCH_0252_elections_result <- function(input_path, doi = "all"){
+parse_eCH_0252_elections_result <- function(input_path, electionGroup_ids = NULL){
 
   # Load file and strip namespaces
   xml_data_stripped <- strip_namespaces(input_path)
@@ -576,11 +594,28 @@ parse_eCH_0252_elections_result <- function(input_path, doi = "all"){
 
 
   # Define election group result nodes
-  electionGroupResult_indices <- which(grepl("electionGroupResult", xml2::xml_name(xml2::xml_children(node_electionResultDelivery))))
+  children <- xml2::xml_children(node_electionResultDelivery)
+  electionGroupResult_indices <- which(xml2::xml_name(children) == "electionGroupResult")
+
+  # Keep only the requested election groups
+  if (!is.null(electionGroup_ids)) {
+
+    group_ids <- children[electionGroupResult_indices] |>
+      xml2::xml_find_first("./electionGroupIdentification") |>
+      xml2::xml_text()
+
+    missing_ids <- setdiff(electionGroup_ids, group_ids)
+    if (length(missing_ids) > 0) {
+      warning("Election group IDs not found in file: ", paste(missing_ids, collapse = ", "))
+    }
+
+    electionGroupResult_indices <- electionGroupResult_indices[group_ids %in% electionGroup_ids]
+
+  }
 
   # Stop if there are no result nodes
   if (length(electionGroupResult_indices) == 0) {
-    stop(paste0("There are no votes matching your defined domains of influence (", paste0(doi, collapse = ", "), ")."))
+    stop("There are no election results (electionGroupResult) in this file matching your selection.")
   }
 
 

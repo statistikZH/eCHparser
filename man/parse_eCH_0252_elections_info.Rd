@@ -33,3 +33,13 @@ A dataframe.
 This function turns an eCH-0252 XML file for a contest including multiple
 elections into a dataframe.
 }
+\examples{
+electioninfo <- parse_eCH_0252_elections_info(
+  system.file(
+    "extdata/eCH-0252_abraxas_majority-info_ZH_2070-01-01.xml",
+    package = "eCHparser"
+  ),
+  doi = c("CT", "MU")
+)
+
+}

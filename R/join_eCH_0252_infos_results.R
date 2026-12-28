@@ -14,10 +14,21 @@
 #' @export
 #'
 #' @examples
-#' \dontrun{
+#' info <- parse_eCH_0252_elections_info(
+#'   system.file(
+#'     "extdata/eCH-0252_abraxas_majority-info_ZH_2070-01-01.xml",
+#'     package = "eCHparser"
+#'   )
+#' )
 #'
+#' result <- parse_eCH_0252_elections_result(
+#'   system.file(
+#'     "extdata/eCH-0252_abraxas_majority-result_ZH_full_2070-01-01.xml",
+#'     package = "eCHparser"
+#'   )
+#' )
 #'
-#' }
+#' electiondata <- join_eCH_0252_infos_results(info, result)
 #'
 join_eCH_0252_infos_results <- function(info_tbl, result_tbl){
 

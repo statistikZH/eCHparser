@@ -4,27 +4,15 @@
 \alias{parse_eCH_0252_elections_result}
 \title{Convert an eCH-0252 election results XML file into a dataframe}
 \usage{
-parse_eCH_0252_elections_result(input_path, doi = "all")
+parse_eCH_0252_elections_result(input_path, electionGroup_ids = NULL)
 }
 \arguments{
 \item{input_path}{Path to your XML file.}
 
-\item{doi}{Domains of influence of the votes that you want included.
-If set to "all" (the default), all votes are included.
-\href{https://www.ech.ch/de/ech/ech-0155/4.1}{eCH-0155} defines the following
-domains of influence:
-\itemize{
-\item CH = Bund
-\item CT = Kanton
-\item BZ = Bezirk / Amt / Verwaltungskreis
-\item MU = Gemeinde
-\item SC = Schulgemeinde
-\item KI = Kirchgemeinde
-\item OG = Ortsbürgergemeinden
-\item KO = Korporationen
-\item SK = Stadtkreis
-\item AN = andere
-}}
+\item{electionGroup_ids}{Optional character vector of election group IDs
+(\code{electionGroupIdentification}) to parse. \code{NULL} (default) parses all
+election groups. To filter by domain of influence, take the IDs from
+\code{parse_eCH_0252_elections_info(doi = ...)}.}
 }
 \value{
 A dataframe.
@@ -32,4 +20,13 @@ A dataframe.
 \description{
 This function turns an eCH-0252 XML file for a contest including multiple
 elections into a dataframe.
+}
+\examples{
+electionresult <- parse_eCH_0252_elections_result(
+  system.file(
+    "extdata/eCH-0252_abraxas_majority-result_ZH_full_2070-01-01.xml",
+    package = "eCHparser"
+  )
+)
+
 }
