@@ -23,3 +23,4 @@ qualitative attribute not in the element title but specify the element's
 parent by using a child. Examples of this are specifications of the language
 of the element or the type of relation the element marks.
 }
+\keyword{internal}

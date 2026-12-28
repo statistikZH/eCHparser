@@ -17,3 +17,4 @@ A list.
 This helper function transforms list information into a list information
 list.
 }
+\keyword{internal}

@@ -15,3 +15,4 @@ A list.
 \description{
 Remove all empty elements from nested list.
 }
+\keyword{internal}

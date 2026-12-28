@@ -66,7 +66,7 @@ read_election_template <- function(input_path, election_type, date, election_tit
     stop(paste0(base_msg, "You need to define a Vorname of not more than 100 characters for all candidates."))
   } else if (any(!grepl("\\d{2}\\.\\d{2}\\.\\d{4}", data$geburtsdatum) & !grepl("\\d{4}-\\d{2}-\\d{2}", data$geburtsdatum))) {
     stop(paste0(base_msg, "All Geburtsdaten have to be in the same format (DD.MM.YYYY or YYYY-MM-DD)."))
-  } else if (any(!tolower(data$geschlecht) %in% c("männlich", "mann", "m", "weiblich", "w", "frau", "f"))) {
+  } else if (any(!tolower(data$geschlecht) %in% c("m\u00e4nnlich", "mann", "m", "weiblich", "w", "frau", "f"))) {
     stop(paste0(base_msg, "The Geschlecht of all candidates have to be defined as \"m\" or \"w\" according to the inforation in the population register."))
   } else if (any(!tolower(data$bisher) %in% c("ja", "nein", NA))) {
     stop(paste0(base_msg, "The column bisher must only contain \"Ja\" or \"Nein\"."))
@@ -166,7 +166,7 @@ read_election_template <- function(input_path, election_type, date, election_tit
       election_electionPosition = 0,
       electionGroupBallot_index = 1,
       candidate_firstName = ifelse(is.na(candidate_firstName), candidate_callName, candidate_firstName),
-      candidate_sex = ifelse(tolower(candidate_sex) %in% c("m", "männlich", "mann", "herr"), 1, 2),
+      candidate_sex = ifelse(tolower(candidate_sex) %in% c("m", "m\u00e4nnlich", "mann"), 1, 2),
       candidate_incumbentYesNo = ifelse(tolower(candidate_incumbentYesNo) %in% c("yes", "ja", "bisher", "true"), "true", "false"),
       country_countryId = 8100,
       country_countryIdISO2 = "CH",

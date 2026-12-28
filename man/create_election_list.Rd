@@ -16,3 +16,4 @@ A list.
 \description{
 This helper function transforms election information into an election list.
 }
+\keyword{internal}
