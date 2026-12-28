@@ -13,8 +13,10 @@ RoxygenNote: 7.3.3
 Suggests: 
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
-Imports: 
-    dplyr,
+Depends:
+    R (>= 4.1.0)
+Imports:
+    dplyr (>= 1.1.0),
     readxl,
     stringr,
     tidyr,
