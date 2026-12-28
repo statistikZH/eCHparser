@@ -17,3 +17,4 @@ One pivot for all groups (\code{row_id}), then unnest. Repeated elements within 
 group become several rows, single values are recycled within the group,
 missing variables become NA.
 }
+\keyword{internal}

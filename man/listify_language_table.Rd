@@ -17,3 +17,4 @@ A list.
 This helper function transforms tables created by transform_nested()
 containing language data into lists.
 }
+\keyword{internal}

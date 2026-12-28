@@ -38,24 +38,54 @@ example via the voteInfo App or the [Results and Information
 Plattform](https://app.statistik.zh.ch/wahlen_abstimmungen/prod/Actual)
 of the Canton of Zurich.
 
-The function `parse_eCH_0252()` allows users to transform these XML
-files to easy-to-use dataframes.
+The function `parse_eCH_0252()` allows users to transform vote files to
+easy-to-use dataframes.
 
 ``` r
 library(eCHparser)
 
-# list all sample files
+# list all eCH-0252 vote sample files
 example_files <- system.file("extdata", package = "eCHparser") |>
-  list.files()
+  list.files(pattern = "^eCH-0252_.*_vote_")
 
-# pick a random sample file
-file <- sample(seq_along(example_files), 1)
-
-# define filepath to sample file
-filepath <- system.file("extdata", testfiles[file], package = "eCHparser")
+# define filepath to the first sample file
+filepath <- system.file("extdata", example_files[1], package = "eCHparser")
 
 # parse file, using only federal and cantonal votes
 vote_df <- parse_eCH_0252(filepath, doi = c("CH", "CT"))
+```
+
+### Elections
+
+Election files come in two parts: an info file (elections, lists and
+candidates) and a result file (results per counting circle).
+`parse_eCH_0252_elections_info()` and
+`parse_eCH_0252_elections_result()` parse them,
+`join_eCH_0252_infos_results()` combines them into one dataframe.
+
+``` r
+library(eCHparser)
+
+info_path <- system.file(
+  "extdata", "eCH-0252_abraxas_majority-info_ZH_2070-01-01.xml",
+  package = "eCHparser"
+)
+result_path <- system.file(
+  "extdata", "eCH-0252_abraxas_majority-result_ZH_full_2070-01-01.xml",
+  package = "eCHparser"
+)
+
+# parse election infos, using only cantonal elections
+info_df <- parse_eCH_0252_elections_info(info_path, doi = "CT")
+
+# parse only the results of these elections
+result_df <- parse_eCH_0252_elections_result(
+  result_path,
+  electionGroup_ids = unique(info_df$electionGroupIdentification)
+)
+
+# combine infos and results
+election_df <- join_eCH_0252_infos_results(info_df, result_df)
 ```
 
 ## Example: eCH-0157
@@ -71,19 +101,14 @@ files to easy-to-use dataframes.
 ``` r
 library(eCHparser)
 
-# list all sample files that contain 0252
-example_files <- system.file("extdata", package = "eCHparser") |>
-  list.files() |> 
-  grep(pattern = "0252", x = _, value = TRUE)
+# define filepath to the eCH-0157 sample file
+filepath <- system.file(
+  "extdata", "eCH-0157_abraxas_elections_ZH_majority_2026-06-16.xml",
+  package = "eCHparser"
+)
 
-# select the first of the files
-file <- example_files[1]
-
-# define filepath to sample file
-filepath <- system.file(paste0("extdata/", file), package = "eCHparser")
-
-# parse file, using only federal and cantonal votes
-vote_df <- parse_eCH_0252(filepath, doi = c("CH", "CT"))
+# parse file
+election_df <- parse_eCH_0157(filepath)
 ```
 
 The function `new_election_template()` generates an XLSX template into

@@ -19,3 +19,4 @@ A list.
 \description{
 Extract all attributes from a list
 }
+\keyword{internal}

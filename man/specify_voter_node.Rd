@@ -15,3 +15,4 @@ An xml node.
 \description{
 Amend voter information subtotalInfo nodes with node specifications
 }
+\keyword{internal}
