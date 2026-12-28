@@ -125,6 +125,7 @@ parse_eCH_0252 <- function(input_path, doi = "all"){
 #' @param index Index of the voteInfo node of interest.
 #'
 #' @return A dataframe.
+#' @keywords internal
 #'
 read_voteInfo <- function(xml_node, index){
 
@@ -373,6 +374,7 @@ parse_eCH_0252_elections_info <- function(input_path, doi = "all"){
 #' @param index Index of the electionGroupInfo node of interest.
 #'
 #' @return A dataframe.
+#' @keywords internal
 #'
 read_electionGroupInfo <- function(xml_node, index){
 
@@ -671,6 +673,7 @@ parse_eCH_0252_elections_result <- function(input_path, electionGroup_ids = NULL
 #' @param index Index of the electionGroupInfo node of interest.
 #'
 #' @return A dataframe.
+#' @keywords internal
 #'
 read_electionGroupResult <- function(xml_node, index){
 
@@ -757,7 +760,7 @@ read_electionGroupResult <- function(xml_node, index){
     cc_long <- to_df_grouped(cc_info, seq_len(n_cc))
 
     countingCircle_result <- to_wide_grouped(cc_long) |>
-      dplyr::rename(cc_id = row_id)
+      dplyr::rename(cc_id = "row_id")
 
 
     #### Election Results ------------------------------------------------------
@@ -810,7 +813,7 @@ read_electionGroupResult <- function(xml_node, index){
 
         if (!is.null(votes_long)) {
           votes <- to_wide_grouped(votes_long) |>
-            dplyr::rename(cc_id = row_id)
+            dplyr::rename(cc_id = "row_id")
           results <- results |>
             dplyr::left_join(votes, by = "cc_id")
         }

@@ -54,6 +54,7 @@ strip_namespaces <- function(input_path) {
 #' @param spec_element The name of the specification element that contains text.
 #'
 #' @return An xml node.
+#' @keywords internal
 #'
 specify_node <- function(node, spec_element) {
 
@@ -90,6 +91,7 @@ specify_node <- function(node, spec_element) {
 #' @param node An xml node.
 #'
 #' @return An xml node.
+#' @keywords internal
 #'
 specify_voter_node <- function(node) {
 
@@ -155,6 +157,7 @@ specify_voter_node <- function(node) {
 #' @param data A long dataframe.
 #'
 #' @return A dataframe.
+#' @keywords internal
 #'
 to_wide <- function(data){
 
@@ -183,6 +186,7 @@ to_wide <- function(data){
 #' @param names A string of variable names.
 #'
 #' @return A dataframe.
+#' @keywords internal
 #'
 to_df <- function(data, names){
 
@@ -212,6 +216,7 @@ to_df <- function(data, names){
 #' @param results A list.
 #'
 #' @return A list.
+#' @keywords internal
 #'
 extract_attributes <- function(my_list, path = character(), results = list()){
 
@@ -264,6 +269,7 @@ extract_attributes <- function(my_list, path = character(), results = list()){
 #' @param path An empty character vector.
 #'
 #' @return A list.
+#' @keywords internal
 #'
 assign_namespaces_by_path <- function(my_list, ns_info, path = character()) {
 
@@ -307,6 +313,7 @@ assign_namespaces_by_path <- function(my_list, ns_info, path = character()) {
 #' @param my_list A list.
 #'
 #' @return A list.
+#' @keywords internal
 #'
 clean_list <- function(my_list) {
   if (is.list(my_list)) {
@@ -386,6 +393,7 @@ get_election_template <- function(election_type) {
 #' @param ids A vector of group ids, one per element of `x`.
 #'
 #' @return A dataframe or NULL if `x` contains no data.
+#' @keywords internal
 #'
 to_df_grouped <- function(x, ids) {
 
@@ -420,11 +428,12 @@ to_df_grouped <- function(x, ids) {
 #' @param data A long dataframe created by `to_df_grouped()`.
 #'
 #' @return A dataframe.
+#' @keywords internal
 #'
 to_wide_grouped <- function(data) {
 
   data |>
     to_wide() |>
-    tidyr::unnest_longer(-row_id, keep_empty = TRUE)
+    tidyr::unnest_longer(-dplyr::all_of("row_id"), keep_empty = TRUE)
 
 }
