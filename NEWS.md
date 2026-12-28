@@ -1,4 +1,4 @@
-# eCHparser 0.2.0
+# eCHparser (development version)
 
 * New parser functions for eCH-0252 election files: `parse_eCH_0252_elections_info()` and `parse_eCH_0252_elections_result()`.
 * New function `join_eCH_0252_infos_results()` to combine election infos and results.
