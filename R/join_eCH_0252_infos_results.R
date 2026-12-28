@@ -109,9 +109,11 @@ join_eCH_0252_infos_results <- function(info_tbl, result_tbl){
 
     }
 
-    # Join info and regular result data
-    data_regular <- info_tbl |>
-      dplyr::left_join(result_regular)
+    # Add info columns to writein object by joining the two tables (except the common vars to drop).
+    # inner_join: only keep write-ins of elections that are in the info table
+    # (e.g. if the info table was filtered by domain of influence)
+    data_writein <- result_writein |>
+      dplyr::inner_join(join_data, by = join_vars)
 
     # Add write in results
     if (any(grepl("candidate_familyName", names(result_tbl)))) {
