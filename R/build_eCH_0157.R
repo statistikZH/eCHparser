@@ -192,6 +192,7 @@ build_eCH_0157 <- function(data, election_type){
 #' the eCH-0157.
 #'
 #' @return A list.
+#' @keywords internal
 #'
 create_contest_list <- function(cont_data){
 
@@ -253,6 +254,7 @@ create_contest_list <- function(cont_data){
 #' the eCH-0157.
 #'
 #' @return A list.
+#' @keywords internal
 #'
 create_election_list <- function(elec_data){
 
@@ -354,6 +356,7 @@ create_election_list <- function(elec_data){
 #' the eCH-0157.
 #'
 #' @return A list.
+#' @keywords internal
 #'
 create_candidate_list <- function(cand_data){
 
@@ -433,6 +436,7 @@ create_candidate_list <- function(cand_data){
 #' the eCH-0157.
 #'
 #' @return A list.
+#' @keywords internal
 #'
 create_list_list <- function(list_data){
 
@@ -536,6 +540,7 @@ create_list_list <- function(list_data){
 #' Either "language" or "relation".
 #'
 #' @return A tibble.
+#' @keywords internal
 #'
 transform_nested <- function(nested_data, type) {
 
@@ -588,6 +593,7 @@ transform_nested <- function(nested_data, type) {
 #' function transform_nested() for language data.
 #'
 #' @return A list.
+#' @keywords internal
 #'
 listify_language_table <- function(language_data_table) {
 

@@ -19,3 +19,4 @@ A list.
 \description{
 Assign attributes by their path
 }
+\keyword{internal}

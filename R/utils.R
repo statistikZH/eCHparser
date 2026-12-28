@@ -3,15 +3,15 @@
 #' @description
 #' This function strips all namespaces of eCH-0157 and eCH-0252 XML files.
 #'
-#' @param xml_data A list of class xml_document.
+#' @param input_path Path to an eCH-0157 or eCH-0252 XML file.
 #'
 #' @return A list of class xml_document.
 #'
 #' @export
 #'
 #' @examples
-#' # Load file
-#' xml_data <- xml2::read_xml(
+#' # Strip namespaces
+#' xml_data_stripped <- strip_namespaces(
 #'   system.file(
 #'     "extdata",
 #'     "eCH-0252_abraxas_vote_ZH_counting_2024-11-24.xml",
@@ -19,24 +19,21 @@
 #'   )
 #' )
 #'
-#' # Strip namespaces
-#' xml_data_stripped <- strip_namespaces(xml_data)
-#'
-strip_namespaces <- function(xml_data) {
+strip_namespaces <- function(input_path) {
 
-  # If we find the node deliveryHeader without prefix, remove all namespaces with xml_ns_strip()
-  if(grepl("<deliveryHeader>", as.character(xml_data))) {
+  xml_text <- paste(readLines(input_path, warn = FALSE), collapse = "\n")
 
-    xml_data_stripped <- xml2::xml_ns_strip(xml_data)
-
-  # Otherwise, handle the entire file as string and remove them using gsub().
+  if (grepl("<deliveryHeader>", xml_text)) {
+    xml_text <- gsub(' xmlns(?::[a-zA-Z0-9]+)?="[^"]*"', "", xml_text, perl = TRUE)
   } else {
-
-    xml_data_stripped <- xml2::as_xml_document(gsub("eCH-\\d{4}:", "", as.character(xml_data)))
-
+    xml_text <- gsub("eCH-\\d{4}:", "", xml_text)
   }
 
-  return(xml_data_stripped)
+  # Rename writeInCandidate -> candidate (both opening and closing tags): only relevant for majority result files
+  xml_text <- gsub("writeInCandidate", "candidate", xml_text, fixed = TRUE)
+  xml_text <- gsub("candidateOrWriteInCandidate", "candidate", xml_text, fixed = TRUE)
+
+  xml2::read_xml(xml_text)
 
 }
 
@@ -57,6 +54,7 @@ strip_namespaces <- function(xml_data) {
 #' @param spec_element The name of the specification element that contains text.
 #'
 #' @return An xml node.
+#' @keywords internal
 #'
 specify_node <- function(node, spec_element) {
 
@@ -93,6 +91,7 @@ specify_node <- function(node, spec_element) {
 #' @param node An xml node.
 #'
 #' @return An xml node.
+#' @keywords internal
 #'
 specify_voter_node <- function(node) {
 
@@ -126,12 +125,17 @@ specify_voter_node <- function(node) {
   # Define all sex nodes
   sex_nodes <- xml2::xml_find_all(node, ".//sex")
 
+  # Define parent nodes
+  parent_nodes <- xml2::xml_parent(sex_nodes)
+
+  # Drop all write-in candidates (necessary exception for 252 maj elections)
+  writeIn_indices <- grep("candidateIdentification", parent_nodes)
+  sex_nodes[writeIn_indices] <- NULL
+  parent_nodes[writeIn_indices] <- NULL
+
   # Get all sexes
   sexes <- sex_nodes |>
     xml2::xml_text()
-
-  # Define parent nodes
-  parent_nodes <- xml2::xml_parent(sex_nodes)
 
   # Get all parents' original names
   parents_names <- xml2::xml_name(parent_nodes)
@@ -153,6 +157,7 @@ specify_voter_node <- function(node) {
 #' @param data A long dataframe.
 #'
 #' @return A dataframe.
+#' @keywords internal
 #'
 to_wide <- function(data){
 
@@ -181,6 +186,7 @@ to_wide <- function(data){
 #' @param names A string of variable names.
 #'
 #' @return A dataframe.
+#' @keywords internal
 #'
 to_df <- function(data, names){
 
@@ -210,6 +216,7 @@ to_df <- function(data, names){
 #' @param results A list.
 #'
 #' @return A list.
+#' @keywords internal
 #'
 extract_attributes <- function(my_list, path = character(), results = list()){
 
@@ -262,6 +269,7 @@ extract_attributes <- function(my_list, path = character(), results = list()){
 #' @param path An empty character vector.
 #'
 #' @return A list.
+#' @keywords internal
 #'
 assign_namespaces_by_path <- function(my_list, ns_info, path = character()) {
 
@@ -305,6 +313,7 @@ assign_namespaces_by_path <- function(my_list, ns_info, path = character()) {
 #' @param my_list A list.
 #'
 #' @return A list.
+#' @keywords internal
 #'
 clean_list <- function(my_list) {
   if (is.list(my_list)) {
@@ -365,5 +374,66 @@ get_election_template <- function(election_type) {
   # Get and return template
   template <- readRDS(template_path)
   return(template)
+
+}
+
+
+
+
+
+#' Unlist several list elements into one long dataframe
+#'
+#' @description
+#' Like `to_df(unlist(x), names(unlist(x)))`, but for several elements at once:
+#' every element is unlisted separately (so the variable names are the same as
+#' if it was parsed on its own) and gets the group id from `ids` in the column
+#' `row_id`.
+#'
+#' @param x A list of lists.
+#' @param ids A vector of group ids, one per element of `x`.
+#'
+#' @return A dataframe or NULL if `x` contains no data.
+#' @keywords internal
+#'
+to_df_grouped <- function(x, ids) {
+
+  unlisted <- lapply(x, unlist)
+  sizes <- lengths(unlisted)
+
+  if (sum(sizes) == 0) {
+    return(NULL)
+  }
+
+  out <- to_df(
+    unlist(unlisted, use.names = FALSE),
+    unlist(lapply(unlisted, names), use.names = FALSE)
+  )
+  out$row_id <- rep(ids, sizes)
+
+  return(out)
+
+}
+
+
+
+
+
+#' Convert a grouped long dataframe to wide
+#'
+#' @description
+#' One pivot for all groups (`row_id`), then unnest. Repeated elements within a
+#' group become several rows, single values are recycled within the group,
+#' missing variables become NA.
+#'
+#' @param data A long dataframe created by `to_df_grouped()`.
+#'
+#' @return A dataframe.
+#' @keywords internal
+#'
+to_wide_grouped <- function(data) {
+
+  data |>
+    to_wide() |>
+    tidyr::unnest_longer(-dplyr::all_of("row_id"), keep_empty = TRUE)
 
 }

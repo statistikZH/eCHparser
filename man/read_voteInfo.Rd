@@ -17,3 +17,4 @@ A dataframe.
 \description{
 Convert an eCH-0252 voteInfo node into a dataframe
 }
+\keyword{internal}

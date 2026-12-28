@@ -8,8 +8,16 @@
 # CREATE RDS FILES =============================================================
 
 
+# Define a type to build
 type <- svDialogs::dlg_input("Which files (0157, 0252 or templates) would you like to parse?")$res |>
   tolower()
+
+# Define subtype for eCH-0252-files
+if (type == "0252") {
+  subtype <- svDialogs::dlg_input("Which types of eCH-0252 (vote, majority, proportion) would you like to parse?")$res |>
+  tolower()
+}
+
 
 if (type %in% c("0157", "0252")) {
   slug <- paste0("/eCH-", type)
@@ -19,6 +27,11 @@ if (type %in% c("0157", "0252")) {
 
 testfilepath_in <- paste0(testthat::test_path("testdata/input"), slug)
 testfiles <- list.files(testfilepath_in)
+
+# Filter list of testfiles for the 0252 cases by the subtype
+if (type == "0252") {
+  testfiles <- grep(subtype, testfiles, value = TRUE)
+}
 
 
 for (i in seq_along(testfiles)) {
@@ -38,8 +51,16 @@ for (i in seq_along(testfiles)) {
 
   } else if (type == "0252") {
 
-    # Build the two RDS files by parsing the input xml files
-    file_out <- parse_eCH_0252(file)
+    # Build the RDS files by parsing the input xml files
+    if (subtype == "vote") {
+      file_out <- parse_eCH_0252(file)
+    } else {
+      if (grepl("info", file)) {
+        file_out <- parse_eCH_0252_elections_info(file)
+      } else {
+        file_out <- parse_eCH_0252_elections_result(file)
+      }
+    }
 
   } else if (type == "templates") {
 

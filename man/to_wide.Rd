@@ -15,3 +15,4 @@ A dataframe.
 \description{
 Convert long dataframe to wide
 }
+\keyword{internal}

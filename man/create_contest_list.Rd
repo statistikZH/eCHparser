@@ -16,3 +16,4 @@ A list.
 \description{
 This helper function transforms contest information into a contest list.
 }
+\keyword{internal}

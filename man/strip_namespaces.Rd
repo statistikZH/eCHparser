@@ -4,10 +4,10 @@
 \alias{strip_namespaces}
 \title{Strip namespaces.}
 \usage{
-strip_namespaces(xml_data)
+strip_namespaces(input_path)
 }
 \arguments{
-\item{xml_data}{A list of class xml_document.}
+\item{input_path}{Path to an eCH-0157 or eCH-0252 XML file.}
 }
 \value{
 A list of class xml_document.
@@ -16,16 +16,13 @@ A list of class xml_document.
 This function strips all namespaces of eCH-0157 and eCH-0252 XML files.
 }
 \examples{
-# Load file
-xml_data <- xml2::read_xml(
+# Strip namespaces
+xml_data_stripped <- strip_namespaces(
   system.file(
     "extdata",
     "eCH-0252_abraxas_vote_ZH_counting_2024-11-24.xml",
     package = "eCHparser"
   )
 )
-
-# Strip namespaces
-xml_data_stripped <- strip_namespaces(xml_data)
 
 }

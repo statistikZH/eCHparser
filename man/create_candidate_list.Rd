@@ -16,3 +16,4 @@ A list.
 \description{
 This helper function transforms candidate information into a candidate list.
 }
+\keyword{internal}
